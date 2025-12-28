@@ -2,16 +2,27 @@
  * FHIR Resource Matcher - handles special comparison patterns
  *
  * Supports:
- * - $id$ - matches any string
+ * - $id$ - matches any FHIR id
  * - $uuid$ - matches UUID pattern
- * - $instant$ - matches FHIR instant/datetime
+ * - $instant$ / $datetime$ - matches FHIR instant/datetime
+ * - $url$ - matches any URL
+ * - $string$ - matches any non-empty string
+ * - $token$ - matches any token (alphanumeric with - . _)
+ * - $date$ - matches date or datetime
+ * - $version$ - matches version number
+ * - $semver$ - matches semantic version
  * - $optional$ - marks a property as optional
  * - $optional-properties$ - array of property names that are optional
  */
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INSTANT_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const DATE_REGEX = /^\d{4}(-\d{2}(-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2}))?)?)?$/;
 const ID_REGEX = /^[A-Za-z0-9\-\.]{1,64}$/;
+const URL_REGEX = /^https?:\/\/.+$/;
+const TOKEN_REGEX = /^[A-Za-z0-9\-\._]+$/;
+const VERSION_REGEX = /^\d+(\.\d+)*$/;
+const SEMVER_REGEX = /^\d+\.\d+\.\d+(-[A-Za-z0-9\-\.]+)?(\+[A-Za-z0-9\-\.]+)?$/;
 
 export class FhirMatcher {
   constructor(options = {}) {
@@ -112,6 +123,37 @@ export class FhirMatcher {
       case '$datetime$':
         if (!INSTANT_REGEX.test(actual)) {
           this.addError(path, `Expected instant/datetime but got: ${actual}`);
+        }
+        break;
+      case '$date$':
+        if (!DATE_REGEX.test(actual)) {
+          this.addError(path, `Expected date/datetime but got: ${actual}`);
+        }
+        break;
+      case '$url$':
+        if (!URL_REGEX.test(actual)) {
+          this.addError(path, `Expected URL but got: ${actual}`);
+        }
+        break;
+      case '$string$':
+        if (actual.length === 0) {
+          this.addError(path, `Expected non-empty string but got empty string`);
+        }
+        // Any non-empty string is valid
+        break;
+      case '$token$':
+        if (!TOKEN_REGEX.test(actual)) {
+          this.addError(path, `Expected token but got: ${actual}`);
+        }
+        break;
+      case '$version$':
+        if (!VERSION_REGEX.test(actual)) {
+          this.addError(path, `Expected version but got: ${actual}`);
+        }
+        break;
+      case '$semver$':
+        if (!SEMVER_REGEX.test(actual)) {
+          this.addError(path, `Expected semantic version but got: ${actual}`);
         }
         break;
       default:

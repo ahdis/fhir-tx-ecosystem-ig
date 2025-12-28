@@ -130,12 +130,22 @@ Example:
 }
 ```
 
+## Important Note
+
+**tx.fhir.org Limitations**: The public tx.fhir.org server is read-only and does not support uploading custom CodeSystems or ValueSets. Tests that require setup resources (like the `simple-cases` suite) will fail on tx.fhir.org.
+
+To run the full test suite, you need a terminology server that supports:
+- PUT operations for CodeSystem and ValueSet resources
+- $expand and $validate-code operations
+
+Tests that don't require setup (like `metadata` and `term-caps`) will work on tx.fhir.org.
+
 ## Examples
 
-### Test against tx.fhir.org
+### Test against tx.fhir.org (metadata tests only)
 
 ```bash
-npm test
+TEST_FILTER=metadata npm test
 ```
 
 ### Test against a local server

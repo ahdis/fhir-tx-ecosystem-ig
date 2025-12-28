@@ -2,6 +2,7 @@
  * FHIR Client for making requests to terminology servers
  */
 
+import axios from 'axios';
 import { config } from './config.js';
 
 export class FhirClient {
@@ -30,18 +31,14 @@ export class FhirClient {
       headers['Authorization'] = `Bearer ${this.apiKey}`;
     }
 
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify(resource),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Failed to upload ${resourceType}/${id}: ${response.status} ${text}`);
+    try {
+      const response = await axios.put(url, resource, { headers });
+      return response.data;
+    } catch (error) {
+      const status = error.response?.status || 'unknown';
+      const text = error.response?.data || error.message;
+      throw new Error(`Failed to upload ${resourceType}/${id}: ${status} ${JSON.stringify(text)}`);
     }
-
-    return await response.json();
   }
 
   /**
@@ -59,14 +56,6 @@ export class FhirClient {
     }
 
     const method = operation === 'metadata' || operation === 'term-caps' ? 'GET' : 'POST';
-    const options = {
-      method,
-      headers,
-    };
-
-    if (method === 'POST' && parameters) {
-      options.body = JSON.stringify(parameters);
-    }
 
     if (config.verbose) {
       console.log(`  Requesting: ${method} ${url}`);
@@ -75,23 +64,31 @@ export class FhirClient {
       }
     }
 
-    const response = await fetch(url, options);
-
-    const responseText = await response.text();
-    let result;
-
     try {
-      result = JSON.parse(responseText);
-    } catch (e) {
-      throw new Error(`Failed to parse response: ${responseText}`);
-    }
+      const response = method === 'GET'
+        ? await axios.get(url, { headers })
+        : await axios.post(url, parameters, { headers });
 
-    if (config.verbose) {
-      console.log(`  Response status: ${response.status}`);
-      console.log(`  Response:`, JSON.stringify(result, null, 2));
-    }
+      if (config.verbose) {
+        console.log(`  Response status: ${response.status}`);
+        console.log(`  Response:`, JSON.stringify(response.data, null, 2));
+      }
 
-    return result;
+      return response.data;
+    } catch (error) {
+      if (error.response) {
+        // Server responded with error
+        if (config.verbose) {
+          console.log(`  Response status: ${error.response.status}`);
+          console.log(`  Response:`, JSON.stringify(error.response.data, null, 2));
+        }
+        // Return the error response data (it might be a valid OperationOutcome)
+        return error.response.data;
+      } else {
+        // Network or other error
+        throw new Error(`Request failed: ${error.message}`);
+      }
+    }
   }
 
   /**
