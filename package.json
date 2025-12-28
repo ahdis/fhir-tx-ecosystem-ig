@@ -1,0 +1,24 @@
+{
+  "name": "fhir-tx-ecosystem-tests",
+  "version": "1.0.0",
+  "description": "FHIR Terminology Server Test Suite using Vitest",
+  "type": "module",
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:ui": "vitest --ui"
+  },
+  "keywords": [
+    "fhir",
+    "terminology",
+    "testing"
+  ],
+  "author": "FHIR Foundation",
+  "license": "CC0-1.0",
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "deep-equal": "^2.2.3"
+  }
+}

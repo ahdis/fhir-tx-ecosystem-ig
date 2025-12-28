@@ -43,3 +43,12 @@ _genonce.sh
 
 translations/
 snowstormx
+
+# Node.js #
+###########
+node_modules/
+.env
+*.log
+coverage/
+.vitest/
+test-results/
