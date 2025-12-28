@@ -16,6 +16,7 @@ import {
   filterSuites,
   filterTests,
 } from './test-loader.js';
+import { cacheSetupResources, clearResourceCache, inlineResources, getCacheStats } from './resource-inliner.js';
 
 // Load all test cases
 const testCasesData = loadTestCases();
@@ -36,26 +37,20 @@ console.log(`\nRunning ${suites.length} test suites\n`);
 // Generate test suites
 suites.forEach(suite => {
   describe(suite.name, () => {
-    // Setup: Upload resources before running tests
-    beforeAll(async () => {
-      const setupResources = loadSetupResources(suite);
+    // Setup: Cache resources for inline use
+    beforeAll(() => {
+      const setupPaths = suite.setup || [];
 
-      if (setupResources.length > 0) {
-        console.log(`  Setting up ${setupResources.length} resources for suite: ${suite.name}`);
+      if (setupPaths.length > 0) {
+        console.log(`  Loading ${setupPaths.length} resources for suite: ${suite.name}`);
+        cacheSetupResources(setupPaths);
 
-        for (const resource of setupResources) {
-          try {
-            await client.uploadResource(resource);
-            if (config.verbose) {
-              console.log(`    ✓ Uploaded ${resource.resourceType}/${resource.id}`);
-            }
-          } catch (error) {
-            console.warn(`    ⚠ Failed to upload ${resource.resourceType}/${resource.id}: ${error.message}`);
-            // Continue with other resources
-          }
+        if (config.verbose) {
+          const stats = getCacheStats();
+          console.log(`    ✓ Cached ${stats.total} resources:`, stats.byType);
         }
       }
-    }, 60000); // 60 second timeout for setup
+    });
 
     // Filter and generate tests
     const tests = filterTests(suite.tests, config);
@@ -63,7 +58,14 @@ suites.forEach(suite => {
     tests.forEach(test => {
       it(test.description || test.name, async () => {
         // Load request parameters if present
-        const requestParams = loadTestRequest(test);
+        let requestParams = loadTestRequest(test);
+
+        // Convert URL references to inline resources
+        requestParams = inlineResources(requestParams, test.operation);
+
+        if (config.verbose && requestParams) {
+          console.log(`  Modified parameters for ${test.name}:`, JSON.stringify(requestParams, null, 2));
+        }
 
         // Execute the operation
         const actualResponse = await client.executeOperation(test.operation, requestParams);

@@ -130,15 +130,62 @@ Example:
 }
 ```
 
-## Important Note
+## Important Note About Server Requirements
 
-**tx.fhir.org Limitations**: The public tx.fhir.org server is read-only and does not support uploading custom CodeSystems or ValueSets. Tests that require setup resources (like the `simple-cases` suite) will fail on tx.fhir.org.
+**The test suite requires servers to "accept code systems on the fly"** (per the [test case documentation](../input/pagecontent/testcases.md)).
 
-To run the full test suite, you need a terminology server that supports:
-- PUT operations for CodeSystem and ValueSet resources
-- $expand and $validate-code operations
+### Why tests need custom CodeSystems/ValueSets
 
-Tests that don't require setup (like `metadata` and `term-caps`) will work on tx.fhir.org.
+Tests send Parameters like:
+```json
+{
+  "parameter": [{
+    "name": "url",
+    "valueUrl": "http://hl7.org/fhir/test/ValueSet/simple-all"
+  }]
+}
+```
+
+The server must resolve this URL to an actual resource. This implementation supports two approaches:
+
+**Approach 1: Upload resources (traditional)**
+- Upload CodeSystems and ValueSets via PUT before running tests
+- Requires write access to the server
+- Most compatible with servers
+
+**Approach 2: Inline resources (automatic fallback)**
+- Convert URL references to inline resources in Parameters
+- Send CodeSystems as contained resources within ValueSets
+- Requires server support for contained resources in operations
+- **This is attempted automatically when setup resources are present**
+
+### tx.fhir.org Limitations
+
+The public tx.fhir.org server:
+- ❌ Is read-only (no PUT/POST support)
+- ❌ Does not process contained CodeSystems in $expand operations
+- ✅ Works for tests using standard terminologies
+- ✅ Works for metadata/capability tests
+
+**Tests that work on tx.fhir.org:**
+- `metadata` - Server capability statement
+- `term-caps` - Terminology capabilities
+- Any tests using standard CodeSystems already on the server
+
+**Tests that need a writable server:**
+- `simple-cases` - Custom test CodeSystems
+- Most validation and expansion tests with custom terminologies
+
+### Running the full test suite
+
+To run all tests, use a FHIR terminology server that supports **one of**:
+1. Write operations (PUT/POST) for CodeSystems and ValueSets
+2. Contained resources in terminology operations (less common)
+
+Examples:
+- Local HAPI FHIR server
+- Ontoserver (with appropriate permissions)
+- Custom terminology server implementations
 
 ## Examples
 
